@@ -73,7 +73,8 @@ bool DiscordRPC_ExistsCoverData(const cover_cache_t *p_cache, const char *pcsz_u
 const cover_data_t *DiscordRPC_GetCoverData(const cover_cache_t *p_cache, const char *pcsz_uri);
 
 /**
- * @brief Adds a cover data inside the specified cover cache.
+ * @brief Adds a cover data inside the specified cover cache. It makes a deep copy of the item
+ * values inside the cover data. Make sure to free the cover data after calling this function.
  *
  * @param p_cache The cover cache.
  * @param p_cover A pointer to the cover data you want to add inside the cover cache.

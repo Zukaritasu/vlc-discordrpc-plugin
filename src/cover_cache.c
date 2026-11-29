@@ -53,13 +53,38 @@ static cover_node_t *CreateCoverNode(const cover_data_t *data)
 	if (p_node == NULL)
 		return NULL;
 
-	p_node->data   = *data;
+	p_node->data.psz_filepath = strdup(data->psz_filepath);
+	p_node->data.psz_hash	  = strdup(data->psz_hash);
+	p_node->data.psz_uri	  = strdup(data->psz_uri);
+	p_node->data.psz_url	  = strdup(data->psz_url);
+
 	p_node->p_next = NULL;
+
+	if (!p_node->data.psz_filepath || !p_node->data.psz_hash || !p_node->data.psz_uri ||
+		!p_node->data.psz_url)
+	{
+		free(p_node->data.psz_filepath);
+		free(p_node->data.psz_hash);
+		free(p_node->data.psz_uri);
+		free(p_node->data.psz_url);
+
+		return NULL;
+	}
 
 	return p_node;
 }
 
-static void FreeCoverNode(cover_node_t *p_node) { free(p_node); }
+static void FreeCoverNode(cover_node_t *p_node)
+{
+	if (!p_node)
+		return;
+
+	free(p_node->data.psz_filepath);
+	free(p_node->data.psz_hash);
+	free(p_node->data.psz_uri);
+	free(p_node->data.psz_url);
+	free(p_node);
+}
 
 cover_cache_t *DiscordRPC_CreateCoverCache(void)
 {
