@@ -18,9 +18,20 @@
 
 #include "cover_cache.h"
 
+#include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
 #include <stdbool.h>
+#include <stdio.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+
+#include <vlc_common.h>
+#include <vlc_fs.h>
+
+#include "path.h"
+
+#define COVER_DATA_ATTRIBUTES_LENGTH 4
 
 typedef struct cover_node_t
 {
@@ -34,44 +45,184 @@ typedef struct cover_cache_t
 	size_t		  i_size;
 } cover_cache_t;
 
-/*
-Requerimientos:
-- [x] Consultar si existe
-- [x] Obtener cover
-- [x] Agregar cover
-- [x] Borrar cover
-- [x] Borrar toda la lista
-
-Clave: Cover URI (ruta local)
-Valor: cover_data_t
-*/
-
-static cover_node_t *CreateCoverNode(const cover_data_t *data)
+static inline char *GetCoverFilePath(void)
 {
+	return multibyte_append_to_plugin_path(1, "covers.bin");
+}
+
+static bool HasAllAttributes(char *const *const p_node_attributes)
+{
+	if (!p_node_attributes)
+		return false;
+
+	for (int i = 0; i < COVER_DATA_ATTRIBUTES_LENGTH; i++)
+	{
+		if (!p_node_attributes[i])
+			return false;
+	}
+
+	return true;
+}
+
+/*
+ * Parameter: expects an array of pointers to char, which are each attribute of the cover.
+ */
+static void FreeCoverAttributes(char *const *const p_cover_attributes)
+{
+	if (!p_cover_attributes)
+		return;
+
+	for (int i = 0; i < COVER_DATA_ATTRIBUTES_LENGTH; i++)
+	{
+		free(p_cover_attributes[i]);
+	}
+}
+
+/*
+ * Gets data of previous saved covers and adds them to the cache.
+ */
+static void RetrieveCovers(cover_cache_t *p_cache, const char *p_filepath)
+{
+	if (!p_cache || !p_filepath)
+		return;
+
+	FILE		*p_cover_file = vlc_fopen(p_filepath, "rb");
+	size_t		 i_data_size  = 0;
+	off_t		 i_read_bytes = 0;
+	cover_data_t data		  = { 0 };
+	struct stat	 st			  = { 0 };
+	char	   **p_objects	  = (char **)&data;
+
+	if (!p_cover_file)
+		return;
+
+	/* checks whether file has bytes or not. */
+	if (vlc_stat(p_filepath, &st) || st.st_size == 0)
+	{
+		goto end;
+	}
+
+	while (i_read_bytes < st.st_size && i_read_bytes >= 0) /* '>= 0' for -1 checking. */
+	{
+		for (int i = 0; i < COVER_DATA_ATTRIBUTES_LENGTH; i++)
+		{
+			fread(&i_data_size, sizeof(i_data_size), 1, p_cover_file);
+			i_read_bytes = ftell(p_cover_file);
+
+			p_objects[i] = malloc(sizeof(*p_objects[i]) * i_data_size);
+
+			if (!p_objects[i])
+			{
+				FreeCoverAttributes(p_objects);
+
+				goto end;
+			}
+
+			fread(p_objects[i], sizeof *p_objects[i], i_data_size, p_cover_file);
+			i_read_bytes = ftell(p_cover_file);
+		}
+
+		DiscordRPC_AddCoverData(p_cache, &data);
+
+		FreeCoverAttributes(p_objects);
+		memset(&data, 0, sizeof(data));
+	}
+
+end:
+	fclose(p_cover_file);
+}
+
+/*
+ * Saves the items on cache to a binary save file.
+ */
+static bool SaveCacheToFile(const cover_cache_t *p_cache, const char *p_filepath)
+{
+	if (!p_cache || !p_filepath)
+	{
+		return false;
+	}
+
+	{
+		struct stat st;
+		char	   *p_base_directory = get_base_plugin_directory();
+
+		if (p_base_directory)
+		{
+			if (vlc_stat(p_base_directory, &st))
+			{
+				vlc_mkdir(p_base_directory, 0750);
+			}
+
+			free(p_base_directory);
+		}
+	}
+
+	char		**p_objects			  = NULL;
+	FILE		 *p_binary_cache_file = vlc_fopen(p_filepath, "wb");
+	cover_node_t *p_actual			  = p_cache->p_head;
+	size_t		  i_size;
+
+	if (!p_binary_cache_file)
+		return false;
+
+	while (p_actual != NULL)
+	{
+		p_objects = (char **)&p_actual->data;
+		if (HasAllAttributes(p_objects))
+		{
+			for (int i = 0; i < COVER_DATA_ATTRIBUTES_LENGTH; i++)
+			{
+				i_size = strlen(p_objects[i]) + 1; // including null byte.
+				fwrite(&i_size, sizeof i_size, 1, p_binary_cache_file);
+				fwrite(p_objects[i], sizeof *p_objects[i], i_size, p_binary_cache_file);
+			}
+		}
+
+		p_actual = p_actual->p_next;
+	}
+
+	fclose(p_binary_cache_file);
+	return true;
+}
+
+static cover_node_t *CreateCoverNode(const cover_data_t *const p_data)
+{
+	if (!p_data)
+		return NULL;
+
 	cover_node_t *p_node = malloc(sizeof(cover_node_t));
 
 	if (p_node == NULL)
 		return NULL;
 
-	p_node->data.psz_filepath = strdup(data->psz_filepath);
-	p_node->data.psz_hash	  = strdup(data->psz_hash);
-	p_node->data.psz_uri	  = strdup(data->psz_uri);
-	p_node->data.psz_url	  = strdup(data->psz_url);
-
+	p_node->data   = (cover_data_t){ 0 };
 	p_node->p_next = NULL;
 
-	if (!p_node->data.psz_filepath || !p_node->data.psz_hash || !p_node->data.psz_uri ||
-		!p_node->data.psz_url)
-	{
-		free(p_node->data.psz_filepath);
-		free(p_node->data.psz_hash);
-		free(p_node->data.psz_uri);
-		free(p_node->data.psz_url);
+	char **const p_node_attributes = (char **const)&p_node->data;
+	char **const p_data_attributes = (char **const)p_data;
 
-		return NULL;
+	for (int i = 0; i < COVER_DATA_ATTRIBUTES_LENGTH; i++)
+	{
+		if (!p_data_attributes[i])
+		{
+			goto fail;
+		}
+
+		p_node_attributes[i] = strdup(p_data_attributes[i]);
+
+		if (!p_node_attributes[i])
+		{
+			goto fail;
+		}
 	}
 
 	return p_node;
+
+fail:
+	FreeCoverAttributes(p_node_attributes);
+	free(p_node);
+
+	return NULL;
 }
 
 static void FreeCoverNode(cover_node_t *p_node)
@@ -79,16 +230,15 @@ static void FreeCoverNode(cover_node_t *p_node)
 	if (!p_node)
 		return;
 
-	free(p_node->data.psz_filepath);
-	free(p_node->data.psz_hash);
-	free(p_node->data.psz_uri);
-	free(p_node->data.psz_url);
+	FreeCoverAttributes((char **)&p_node->data);
 	free(p_node);
 }
 
 cover_cache_t *DiscordRPC_CreateCoverCache(void)
 {
-	cover_cache_t *p_cache = malloc(sizeof(cover_cache_t));
+	cover_cache_t *p_cache			  = malloc(sizeof(cover_cache_t));
+	struct stat	   st				  = { 0 };
+	char		  *p_covers_file_path = GetCoverFilePath();
 
 	if (p_cache == NULL)
 		return NULL;
@@ -96,21 +246,34 @@ cover_cache_t *DiscordRPC_CreateCoverCache(void)
 	p_cache->p_head = NULL;
 	p_cache->i_size = 0;
 
+	/* If file has bytes inside. */
+	if (p_covers_file_path && vlc_stat(p_covers_file_path, &st) == 0 && st.st_size != 0)
+	{
+		RetrieveCovers(p_cache, p_covers_file_path);
+	}
+
+	free(p_covers_file_path);
+
 	return p_cache;
 }
 
 size_t DiscordRPC_GetCoverCacheSize(const cover_cache_t *p_cache)
 {
 	if (p_cache == NULL)
-		return 0ULL;
+		return 0;
 
 	return p_cache->i_size;
 }
 
 void DiscordRPC_FreeCoverCache(cover_cache_t **p_cache)
 {
+	char	   *p_covers_file_path = GetCoverFilePath();
+	struct stat st;
+
 	if ((*p_cache)->p_head != NULL)
 	{
+		SaveCacheToFile(*p_cache, p_covers_file_path);
+
 		cover_node_t *p_actual_node = (*p_cache)->p_head, *p_next_node = p_actual_node->p_next;
 
 		/* Free all nodes from the cache before freeing the cache. */
@@ -124,8 +287,17 @@ void DiscordRPC_FreeCoverCache(cover_cache_t **p_cache)
 				p_next_node = p_actual_node->p_next;
 		} while (p_actual_node != NULL);
 	}
+	else
+	{
+		if (vlc_stat(p_covers_file_path, &st) == 0 && remove(p_covers_file_path))
+		{
+			fclose(vlc_fopen(p_covers_file_path, "wb"));
+		}
+	}
 
 	free(*p_cache);
+	free(p_covers_file_path);
+
 	*p_cache = NULL;
 }
 
