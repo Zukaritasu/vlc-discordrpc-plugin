@@ -267,6 +267,11 @@ size_t DiscordRPC_GetCoverCacheSize(const cover_cache_t *p_cache)
 
 void DiscordRPC_FreeCoverCache(cover_cache_t **p_cache)
 {
+	if (!p_cache || !(*p_cache))
+	{
+		return;
+	}
+
 	char	   *p_covers_file_path = GetCoverFilePath();
 	struct stat st;
 
@@ -303,6 +308,11 @@ void DiscordRPC_FreeCoverCache(cover_cache_t **p_cache)
 
 bool DiscordRPC_ExistsCoverData(const cover_cache_t *p_cache, const char *pcsz_uri)
 {
+	if (!p_cache || !pcsz_uri)
+	{
+		return false;
+	}
+
 	cover_node_t *p_node_target = p_cache->p_head;
 
 	while (p_node_target != NULL)
@@ -342,7 +352,7 @@ const cover_data_t *DiscordRPC_GetCoverData(const cover_cache_t *p_cache, const 
 
 bool DiscordRPC_AddCoverData(cover_cache_t *p_cache, const cover_data_t *p_cover)
 {
-	if (p_cache == NULL)
+	if (p_cache == NULL || p_cover == NULL)
 		return false;
 
 	cover_node_t *p_new_cover_node = CreateCoverNode(p_cover);
