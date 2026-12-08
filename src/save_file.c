@@ -71,17 +71,17 @@ bool is_elegible_file(FILE *p_file, save_file_error_t *p_error_code)
      * !!!!WARNING!!!!
      * The header information is not used for now...
      */
-	if (strcmp(header.signature, SAVE_FILE_SIGNATURE) != 0)
-	{
-		*p_error_code = SIGNATURE_NOT_MATCH;
-		return false;
-	}
-
-	if (!is_version_correct(&header.version_number))
-	{
-		*p_error_code = VERSION_NOT_MATCH;
-		return false;
-	}
+	// if (strcmp(header.signature, SAVE_FILE_SIGNATURE) != 0)
+	// {
+	// 	*p_error_code = SIGNATURE_NOT_MATCH;
+	// 	return false;
+	// }
+	//
+	// if (!is_version_correct(&header.version_number))
+	// {
+	// 	*p_error_code = VERSION_NOT_MATCH;
+	// 	return false;
+	// }
 
 	return true;
 }
