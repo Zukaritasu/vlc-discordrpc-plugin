@@ -30,6 +30,7 @@
 #include <vlc_fs.h>
 
 #include "path.h"
+#include "save_file.h"
 
 #define COVER_DATA_ATTRIBUTES_LENGTH 4
 
@@ -86,18 +87,24 @@ static void RetrieveCovers(cover_cache_t *p_cache, const char *p_filepath)
 	if (!p_cache || !p_filepath)
 		return;
 
-	FILE		*p_cover_file = vlc_fopen(p_filepath, "rb");
-	size_t		 i_data_size  = 0;
-	off_t		 i_read_bytes = 0;
-	cover_data_t data		  = { 0 };
-	struct stat	 st			  = { 0 };
-	char	   **p_objects	  = (char **)&data;
+	FILE			 *p_cover_file	  = vlc_fopen(p_filepath, "rb");
+	size_t			  i_data_size	  = 0;
+	off_t			  i_read_bytes	  = 0;
+	cover_data_t	  data			  = { 0 };
+	struct stat		  st			  = { 0 };
+	char			**p_objects		  = (char **)&data;
+	save_file_error_t file_error_code = 0;
 
 	if (!p_cover_file)
 		return;
 
 	/* checks whether file has bytes or not. */
 	if (vlc_stat(p_filepath, &st) || st.st_size == 0)
+	{
+		goto end;
+	}
+
+	if (!is_elegible_file(p_cover_file, &file_error_code))
 	{
 		goto end;
 	}
@@ -164,6 +171,12 @@ static bool SaveCacheToFile(const cover_cache_t *p_cache, const char *p_filepath
 
 	if (!p_binary_cache_file)
 		return false;
+
+	if (!set_header(p_binary_cache_file))
+	{
+		fclose(p_binary_cache_file);
+		return false;
+	}
 
 	while (p_actual != NULL)
 	{
