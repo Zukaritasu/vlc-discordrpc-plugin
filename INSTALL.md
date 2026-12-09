@@ -17,7 +17,7 @@ To compile on Windows, we recommend using **MSYS2** with the **MinGW64** environ
    ```
 4. Install the necessary build tools (CMake, GCC, Make, Git) and the **VLC development package**:
    ```bash
-   pacman -S mingw-w64-x86_64-toolchain mingw-w64-x86_64-cmake mingw-w64-x86_64-vlc make git
+   pacman -S mingw-w64-ucrt-x86_64-toolchain mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-vlc make git
    ```
 
 ### 2. Compilation
