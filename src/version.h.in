@@ -1,0 +1,42 @@
+/*****************************************************************************
+ * discordipc.h: Discord Rich Presence plugin for VLC
+ *****************************************************************************
+ * Copyright (C) 2026 Zukaritasu
+ *
+ * Authors: Zukaritasu <zukaritasu@gmail.com>
+ *
+ * This program is free software; you can redistribute it and/or modify it
+ * under the terms of the GNU General Public License as published by the Free
+ * Software Foundation; either version 2 of the License, or (at your option)
+ * any later version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+ * FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for
+ * more details.
+ *****************************************************************************/
+
+#ifndef VERSION_H
+#define VERSION_H
+
+#define VLC_DISCORDRPC_VERSION_MAJOR @PROJECT_VERSION_MAJOR@
+#define VLC_DISCORDRPC_VERSION_MINOR @PROJECT_VERSION_MINOR@
+#define VLC_DISCORDRPC_VERSION_PATCH @PROJECT_VERSION_PATCH@
+
+#include <stdint.h>
+#include <stdbool.h>
+
+typedef struct
+{
+    uint16_t major;
+    uint16_t minor;
+    uint16_t patch;
+} plugin_version_t;
+
+static plugin_version_t actual_version = { VLC_DISCORDRPC_VERSION_MAJOR,
+                                           VLC_DISCORDRPC_VERSION_MINOR,
+                                           VLC_DISCORDRPC_VERSION_PATCH };
+
+bool is_version_correct(const plugin_version_t *const p_version);
+
+#endif /* ifndef VERSION_H */

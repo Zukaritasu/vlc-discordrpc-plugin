@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.10)
 project(vlc-discordrpc-plugin C)
+project(vlc-discordrpc-plugin VERSION 1.2.2)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -11,6 +12,14 @@ if(NOT CMAKE_BUILD_TYPE)
 endif()
 
 message(STATUS "Build type: ${CMAKE_BUILD_TYPE}")
+
+configure_file(
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/version.h.in"
+    "${CMAKE_CURRENT_BINARY_DIR}/src/version.h"
+    @ONLY
+)
+
+include_directories("${CMAKE_CURRENT_BINARY_DIR}/src")
 
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")
     add_compile_options(-Wall -Wextra -g -O0)
@@ -29,7 +38,7 @@ if(WIN32)
     if(NOT VLC_FOUND)
         message(FATAL_ERROR 
             " ERROR: 'vlc-plugin' module not found.\n"
-            " Please install: pacman -S mingw-w64-x86_64-vlc\n"
+            " Please install: pacman -S mingw-w64-ucrt-x86_64-vlc\n"
         )
     endif()
 
@@ -40,7 +49,7 @@ if(WIN32)
     if(NOT CURL_FOUND)
         message(FATAL_ERROR 
             " ERROR: 'libcurl' module not found.\n"
-            " Please install: pacman -S mingw-w64-x86_64-curl\n"
+            " Please install: pacman -S mingw-w64-ucrt-x86_64-curl\n"
         )
     endif()
 
