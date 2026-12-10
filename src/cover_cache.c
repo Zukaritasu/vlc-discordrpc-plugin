@@ -47,6 +47,7 @@ typedef struct cover_node_t
 
 typedef struct cover_cache_t
 {
+	vlc_object_t *p_object;
 	cover_node_t *p_head;
 	size_t		  i_size;
 } cover_cache_t;
@@ -111,6 +112,7 @@ static void RetrieveCovers(cover_cache_t *p_cache, const char *p_filepath)
 
 	if (!DiscordRPC_IsElegibleFile(p_cover_file, &file_error_code))
 	{
+		DiscordRPC_ReportErrorsOnSaveFileIfExists(p_cache->p_object, file_error_code);
 		goto end;
 	}
 
@@ -254,7 +256,7 @@ static void FreeCoverNode(cover_node_t *p_node)
 	free(p_node);
 }
 
-cover_cache_t *DiscordRPC_CreateCoverCache(void)
+cover_cache_t *DiscordRPC_CreateCoverCache(vlc_object_t *p_object)
 {
 	cover_cache_t *p_cache = malloc(sizeof(cover_cache_t));
 	struct stat	   st	   = { 0 };
@@ -263,8 +265,9 @@ cover_cache_t *DiscordRPC_CreateCoverCache(void)
 	if (p_cache == NULL)
 		return NULL;
 
-	p_cache->p_head = NULL;
-	p_cache->i_size = 0;
+	p_cache->p_object = p_object;
+	p_cache->p_head	  = NULL;
+	p_cache->i_size	  = 0;
 
 	p_covers_file_path = GetCoverFilePath();
 

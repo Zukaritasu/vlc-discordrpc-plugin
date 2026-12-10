@@ -21,6 +21,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <vlc_common.h>
 
 typedef struct
 {
@@ -37,7 +38,7 @@ typedef struct cover_cache_t cover_cache_t;
  *
  * @return The cover cache.
  */
-cover_cache_t *DiscordRPC_CreateCoverCache(void);
+cover_cache_t *DiscordRPC_CreateCoverCache(vlc_object_t *p_object);
 
 /**
  * @brief Returns the size of the specified cover cache.
