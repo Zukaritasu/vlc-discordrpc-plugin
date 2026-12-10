@@ -256,15 +256,17 @@ static void FreeCoverNode(cover_node_t *p_node)
 
 cover_cache_t *DiscordRPC_CreateCoverCache(void)
 {
-	cover_cache_t *p_cache			  = malloc(sizeof(cover_cache_t));
-	struct stat	   st				  = { 0 };
-	char		  *p_covers_file_path = GetCoverFilePath();
+	cover_cache_t *p_cache = malloc(sizeof(cover_cache_t));
+	struct stat	   st	   = { 0 };
+	char		  *p_covers_file_path;
 
 	if (p_cache == NULL)
 		return NULL;
 
 	p_cache->p_head = NULL;
 	p_cache->i_size = 0;
+
+	p_covers_file_path = GetCoverFilePath();
 
 	/* If file has bytes inside. */
 	if (p_covers_file_path && vlc_stat(p_covers_file_path, &st) == 0 && st.st_size != 0)
