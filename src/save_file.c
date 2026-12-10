@@ -41,7 +41,7 @@ struct save_file_header
 	plugin_version_t version_number;
 };
 
-bool set_header(FILE *p_file)
+bool DiscordRPC_SetHeaderOnFile(FILE *p_file)
 {
 	if (!p_file)
 	{
@@ -64,7 +64,7 @@ bool set_header(FILE *p_file)
 	return i_bytes_written == sizeof(header);
 }
 
-bool is_elegible_file(FILE *p_file, save_file_error_t *p_error_code)
+bool DiscordRPC_IsElegibleFile(FILE *p_file, save_file_error_t *p_error_code)
 {
 	if (!p_file || !p_error_code)
 	{

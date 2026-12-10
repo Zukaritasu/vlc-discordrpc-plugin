@@ -104,7 +104,7 @@ static void RetrieveCovers(cover_cache_t *p_cache, const char *p_filepath)
 		goto end;
 	}
 
-	if (!is_elegible_file(p_cover_file, &file_error_code))
+	if (!DiscordRPC_IsElegibleFile(p_cover_file, &file_error_code))
 	{
 		goto end;
 	}
@@ -172,7 +172,7 @@ static bool SaveCacheToFile(const cover_cache_t *p_cache, const char *p_filepath
 	if (!p_binary_cache_file)
 		return false;
 
-	if (!set_header(p_binary_cache_file))
+	if (!DiscordRPC_SetHeaderOnFile(p_binary_cache_file))
 	{
 		fclose(p_binary_cache_file);
 		return false;

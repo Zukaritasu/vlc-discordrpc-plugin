@@ -39,7 +39,7 @@ typedef enum
  * @return TRUE if header was set successfully, FALSE otherwise or if file
  * stream is NULL.
  */
-bool set_header(FILE *p_file);
+bool DiscordRPC_SetHeaderOnFile(FILE *p_file);
 
 /**
  * @brief Checks if the given file stream is a valid plugin save file.
@@ -49,6 +49,6 @@ bool set_header(FILE *p_file);
  * @return TRUE if it is valid, FALSE otherwise. When returns FALSE,
  * `p_error_code` is set to the final error code.
  */
-bool is_elegible_file(FILE *p_file, save_file_error_t *p_error_code);
+bool DiscordRPC_IsElegibleFile(FILE *p_file, save_file_error_t *p_error_code);
 
 #endif /* ifndef SAVE_FILE_H */
