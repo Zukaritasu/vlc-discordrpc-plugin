@@ -4,13 +4,13 @@ This file describes step-by-step how to compile and install the `vlc-discordrpc-
 
 ---
 
-## WINDOWS (Using MSYS2 / MinGW64)
+## WINDOWS (Using MSYS2 / UCRT64)
 
 To compile on Windows, we recommend using **MSYS2** with the **MinGW64** environment.
 
 ### 1. Prerequisites
 1. Download and install **MSYS2** from [msys2.org](https://www.msys2.org/).
-2. Open the **MSYS2 MinGW64** terminal (not the normal MSYS terminal).
+2. Open the **MSYS2 UCRT64** terminal (not the normal MSYS terminal).
 3. Update the packages:
    ```bash
    pacman -Syu
@@ -24,7 +24,7 @@ To compile on Windows, we recommend using **MSYS2** with the **MinGW64** environ
 From the MSYS2 terminal, navigate to the project folder and run:
 
 ```bash
-cmake -S . -B build -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release
+cmake -S . -B build -G "Ninja" -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ```
 This will generate the project in the `build/` directory and compile the plugin.
