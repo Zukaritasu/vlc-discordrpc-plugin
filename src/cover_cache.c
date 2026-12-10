@@ -127,6 +127,8 @@ static void RetrieveCovers(cover_cache_t *p_cache, const char *p_filepath)
 
 			fread(p_objects[i], sizeof *p_objects[i], i_data_size, p_cover_file);
 			i_read_bytes = ftell(p_cover_file);
+
+			p_objects[i][i_data_size - 1] = '\0';
 		}
 
 		DiscordRPC_AddCoverData(p_cache, &data);
