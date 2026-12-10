@@ -32,6 +32,11 @@
 #include "path.h"
 #include "save_file.h"
 
+/*
+ * Determines the amount of attributes will be read/written of a `cover_data_t` structure.
+ * Because of that, this macro must match the exact amount of attributes the `cover_data_t`
+ * structure currently has.
+ */
 #define COVER_DATA_ATTRIBUTES_LENGTH 4
 
 typedef struct cover_node_t
