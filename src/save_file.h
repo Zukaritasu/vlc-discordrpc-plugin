@@ -24,7 +24,7 @@
 
 typedef enum
 {
-	VERSION_NOT_MATCH = 1,
+	VERSION_NOT_COMPATIBLE = 1,
 	SIGNATURE_NOT_MATCH
 } save_file_error_t;
 
