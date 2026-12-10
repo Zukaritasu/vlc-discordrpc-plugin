@@ -21,6 +21,7 @@
 
 #include <stdbool.h>
 #include <stdio.h>
+#include <vlc_common.h>
 
 typedef enum
 {
@@ -50,5 +51,15 @@ bool DiscordRPC_SetHeaderOnFile(FILE *p_file);
  * `p_error_code` is set to the final error code.
  */
 bool DiscordRPC_IsElegibleFile(FILE *p_file, save_file_error_t *p_error_code);
+
+/**
+ * @brief Reports errors through VLC messages according to the error code
+ * returned by some function related to save files.
+ *
+ * @param p_object Pointer to a `vlc_object_t`.
+ * @param error_code Save file error code.
+ */
+void DiscordRPC_ReportErrorsOnSaveFileIfExists(vlc_object_t			  *p_object,
+											   const save_file_error_t error_code);
 
 #endif /* ifndef SAVE_FILE_H */

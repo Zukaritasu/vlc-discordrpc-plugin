@@ -94,3 +94,23 @@ bool DiscordRPC_IsElegibleFile(FILE *p_file, save_file_error_t *p_error_code)
 
 	return true;
 }
+
+void DiscordRPC_ReportErrorsOnSaveFileIfExists(vlc_object_t			  *p_object,
+											   const save_file_error_t error_code)
+{
+	if (!p_object)
+	{
+		return;
+	}
+
+	switch (error_code)
+	{
+	case VERSION_NOT_COMPATIBLE:
+		msg_Err(p_object,
+				"Save file content cannot be read because its version is not compatible.");
+		break;
+	case SIGNATURE_NOT_MATCH:
+		msg_Err(p_object, "Signature on save file does not match.");
+		break;
+	}
+}
