@@ -19,12 +19,20 @@
 #ifndef PATH_H
 #define PATH_H
 
+#include <stdbool.h>
+#include <stddef.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <stdarg.h>
+#include <sys/stat.h>
+#include <sys/types.h>
 #include <wchar.h>
 
-#define PLUGIN_FOLDER_NAME "vlcrc"
+#include <vlc_common.h>
+#include <vlc_fs.h>
+
+#define PLUGIN_FOLDER_NAME "discordrpc"
 #define WIDE_IMPL(x)	   L##x
 #define WIDE(x)			   WIDE_IMPL(x)
 
@@ -35,25 +43,29 @@
 #define OS_SEPARATOR "\\"
 #endif
 
+/* This one will be concatenated when %APPDATA% env variable is found. */
 #ifndef PLUGIN_FOLDER_PATH
-#define PLUGIN_FOLDER_PATH OS_SEPARATOR PLUGIN_FOLDER_NAME
+#define PLUGIN_FOLDER_PATH OS_SEPARATOR "vlc" OS_SEPARATOR PLUGIN_FOLDER_NAME
 #endif
 
-// C:\Users\USER\AppData\Roaming\vlcrc
+/* Used as alternative when %USERPROFILE% env variable is found. */
+// %USERPROFILE%\AppData\Roaming\vlc\discordrpc
 #ifndef PLUGIN_FOLDER_PATH_ALT
 #define PLUGIN_FOLDER_PATH_ALT                                                                     \
-	OS_SEPARATOR "AppData" OS_SEPARATOR "Roaming" OS_SEPARATOR PLUGIN_FOLDER_NAME
+	OS_SEPARATOR "AppData" OS_SEPARATOR "Roaming" OS_SEPARATOR "vlc" OS_SEPARATOR PLUGIN_FOLDER_NAME
 #endif
 #else
 #ifndef OS_SEPARATOR
 #define OS_SEPARATOR "/"
 #endif
 
+/* Concatenated when $XDG_CONFIG_HOME is found. */
 #ifndef PLUGIN_FOLDER_PATH
-#define PLUGIN_FOLDER_PATH OS_SEPARATOR PLUGIN_FOLDER_NAME
+#define PLUGIN_FOLDER_PATH OS_SEPARATOR "vlc" OS_SEPARATOR PLUGIN_FOLDER_NAME
 #endif
 
-// $HOME/.config/vlc/vlcrc
+/* Used as alternative to be concatenated when $HOME env variable is found. */
+// $HOME/.config/vlc/discordrpc
 #ifndef PLUGIN_FOLDER_PATH_ALT
 #define PLUGIN_FOLDER_PATH_ALT                                                                     \
 	OS_SEPARATOR ".config" OS_SEPARATOR "vlc" OS_SEPARATOR PLUGIN_FOLDER_NAME
@@ -63,6 +75,56 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+/**
+ * @brief Creates directories recursively.
+ *
+ * @param p_path Pointer to the first character of a null-terminated string.
+ * @return If all directories were created successfully, returns TRUE, FALSE otherwise.
+ */
+static inline bool mkdir_recursive(char *p_path)
+{
+	if (!p_path)
+		return false;
+
+	const mode_t i_permission		  = 0750;
+	const char	 sep[2]				  = OS_SEPARATOR;
+	char		*p_actual			  = p_path;
+	size_t		 i_read_substr_length = 0;
+	struct stat	 st;
+
+	while (*p_actual != '\0')
+	{
+		if (*p_actual == *sep)
+		{
+			*p_actual = '\0';
+
+			if (i_read_substr_length > 0 && vlc_stat(p_path, &st))
+			{
+				if (vlc_mkdir(p_path, i_permission))
+				{
+					*p_actual = *sep;
+					return false;
+				}
+			}
+
+			*p_actual = *sep;
+		}
+
+		i_read_substr_length++;
+		p_actual++;
+	}
+
+	if (vlc_stat(p_path, &st))
+	{
+		if (vlc_mkdir(p_path, i_permission))
+		{
+			return false;
+		}
+	}
+
+	return true;
+}
 
 /**
  * @brief Obtain the absolute base directory where plugin directory should be depending on the
@@ -147,6 +209,7 @@ static inline char *get_base_plugin_directory(void)
  */
 static inline wchar_t *wide_append_to_path(const wchar_t *p_path, const size_t i_length, ...)
 {
+	// TODO
 	if (!p_path || i_length == 0)
 	{
 		return NULL;
@@ -295,6 +358,7 @@ static inline char *multibyte_append_to_path(const char *p_path, const size_t i_
  */
 static inline wchar_t *wide_append_to_plugin_path(const size_t i_length, ...)
 {
+	// TODO
 	const wchar_t *p_next;
 	char		  *p_base_directory		 = get_base_plugin_directory();
 	wchar_t		  *p_wide_base_directory = NULL;
